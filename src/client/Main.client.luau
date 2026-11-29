@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 
 local Anomalies = require(ReplicatedStorage.Shared.Anomalies)
 local Perception = require(script.Parent.Perception)
+local Hud = require(script.Parent.Hud)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local PerceptionAssigned = Remotes:WaitForChild("PerceptionAssigned") :: RemoteEvent
@@ -19,7 +20,7 @@ if RunService:IsStudio() then
 	gui.ResetOnSpawn = false
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromOffset(320, 28)
-	label.Position = UDim2.fromOffset(10, 10)
+	label.Position = UDim2.new(0, 10, 0, 90)
 	label.BackgroundTransparency = 0.4
 	label.BackgroundColor3 = Color3.new(0, 0, 0)
 	label.TextColor3 = Color3.new(1, 1, 1)
@@ -46,5 +47,6 @@ PerceptionAssigned.OnClientEvent:Connect(function(view: { Anomalies.ViewEntry })
 	end
 end)
 
+Hud.start()
 ClientReady:FireServer()
 print("[Ashkew] Client started for", Players.LocalPlayer.Name)
