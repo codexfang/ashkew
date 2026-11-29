@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local Anomalies = require(ReplicatedStorage.Shared.Anomalies)
 local Perception = require(script.Parent.Perception)
 local Hud = require(script.Parent.Hud)
+local Atmosphere = require(script.Parent.Atmosphere)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local PerceptionAssigned = Remotes:WaitForChild("PerceptionAssigned") :: RemoteEvent
@@ -48,5 +49,6 @@ PerceptionAssigned.OnClientEvent:Connect(function(view: { Anomalies.ViewEntry })
 end)
 
 Hud.start()
+Atmosphere.start()
 ClientReady:FireServer()
 print("[Ashkew] Client started for", Players.LocalPlayer.Name)
