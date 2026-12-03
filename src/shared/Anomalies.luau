@@ -85,6 +85,87 @@ local list: { Anomaly } = {
 			model:PivotTo(model:GetPivot() * CFrame.Angles(0, math.rad(degrees), 0))
 		end,
 	},
+	{
+		id = "ChairFloating",
+		objectId = "Chair",
+		description = "The chair is floating",
+		apply = function(model, intensity)
+			model:PivotTo(model:GetPivot() + Vector3.new(0, 0.6 + 3.4 * intensity, 0))
+		end,
+	},
+	{
+		id = "PaintingDark",
+		objectId = "Painting",
+		description = "The painting has gone dark",
+		apply = function(model, intensity)
+			local canvas = model:FindFirstChild("Canvas") :: BasePart?
+			if canvas then
+				canvas.Color = canvas.Color:Lerp(Color3.new(0, 0, 0), 0.45 + 0.55 * intensity)
+			end
+		end,
+	},
+	{
+		id = "DoorAjar",
+		objectId = "Door",
+		description = "The door is open",
+		apply = function(model, intensity)
+			-- Swing inward around the hinge on the door's right edge.
+			local hinge = CFrame.new(10.5, 4.5, 11.8)
+			local degrees = 20 + 70 * intensity
+			local swing = hinge * CFrame.Angles(0, -math.rad(degrees), 0) * hinge:Inverse()
+			model:PivotTo(swing * model:GetPivot())
+		end,
+	},
+	{
+		id = "ClockWrongTime",
+		objectId = "Clock",
+		description = "The clock shows the wrong time",
+		apply = function(model, intensity)
+			-- Spin both hands around the clock face's centre.
+			local center = CFrame.new(15.85, 8, 0)
+			local degrees = 60 + 240 * intensity
+			local spin = center * CFrame.Angles(math.rad(degrees), 0, 0) * center:Inverse()
+			for _, name in { "HourHand", "MinuteHand" } do
+				local hand = model:FindFirstChild(name) :: BasePart?
+				if hand then
+					hand.CFrame = spin * hand.CFrame
+				end
+			end
+		end,
+	},
+	{
+		id = "LampDimming",
+		objectId = "Lamp",
+		description = "The lamp is dimming",
+		apply = function(model, intensity)
+			local shade = model:FindFirstChild("Shade") :: BasePart?
+			if not shade then
+				return
+			end
+			local dim = 0.4 + 0.6 * intensity
+			shade.Color = shade.Color:Lerp(Color3.fromRGB(70, 65, 55), dim)
+			local glow = shade:FindFirstChild("Glow") :: PointLight?
+			if glow then
+				glow.Brightness = glow.Brightness * (1 - dim)
+			end
+		end,
+	},
+	{
+		id = "BedSinking",
+		objectId = "Bed",
+		description = "The bed is sinking into the floor",
+		apply = function(model, intensity)
+			model:PivotTo(model:GetPivot() - Vector3.new(0, 0.5 + 2.5 * intensity, 0))
+		end,
+	},
+	{
+		id = "NightstandCreeping",
+		objectId = "Nightstand",
+		description = "The nightstand has moved away from the bed",
+		apply = function(model, intensity)
+			model:PivotTo(model:GetPivot() + Vector3.new(1 + 6 * intensity, 0, 1 + 4 * intensity))
+		end,
+	},
 }
 
 local byId: { [string]: Anomaly } = {}
