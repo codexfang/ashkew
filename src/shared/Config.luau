@@ -20,6 +20,18 @@ local Config = {
 	MeterMax = 100,
 	MeterWrongVote = 25,
 	MeterPassivePerSecond = 0.5,
+
+	-- Audio. Paste IDs from the Creator Store (Toolbox -> Audio) as "rbxassetid://123456".
+	-- Leave a sound as "" to skip it.
+	Sounds = {
+		Ambience = "", -- looping low hum / room tone; pitch sinks as the meter fills
+		Flicker = "", -- short electrical buzz when the ceiling light flickers
+		Vote = "", -- soft click when you cast a vote
+		RevealCorrect = "", -- relief sting after a correct stage
+		RevealWrong = "", -- harsh sting after a wrong stage
+		Fold = "", -- the room collapsing (round lost)
+		Escape = "", -- door unlock / release (round won)
+	},
 }
 
 return Config

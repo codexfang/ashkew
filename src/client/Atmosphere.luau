@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Sounds = require(script.Parent.Sounds)
 
 local Atmosphere = {}
 
@@ -50,6 +51,7 @@ local function flicker()
 		return
 	end
 	flickering = true
+	Sounds.play("Flicker", 0.35 + 0.4 * shown, 0.9 + math.random() * 0.2)
 	task.spawn(function()
 		local dips = if math.random() < 0.4 then 2 else 1
 		for _ = 1, dips do

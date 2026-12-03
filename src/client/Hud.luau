@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Sounds = require(script.Parent.Sounds)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local CastVote = Remotes:WaitForChild("CastVote") :: RemoteEvent
@@ -195,6 +196,7 @@ local function ensureButtons()
 			end
 			myVote = objectId
 			refreshButtons()
+			Sounds.play("Vote", 0.5)
 			CastVote:FireServer(objectId)
 		end)
 		buttons[objectId] = button

@@ -7,6 +7,7 @@ local Anomalies = require(ReplicatedStorage.Shared.Anomalies)
 local Perception = require(script.Parent.Perception)
 local Hud = require(script.Parent.Hud)
 local Atmosphere = require(script.Parent.Atmosphere)
+local Sounds = require(script.Parent.Sounds)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local PerceptionAssigned = Remotes:WaitForChild("PerceptionAssigned") :: RemoteEvent
@@ -48,6 +49,7 @@ PerceptionAssigned.OnClientEvent:Connect(function(view: { Anomalies.ViewEntry })
 	end
 end)
 
+Sounds.start() -- first, so the HUD and atmosphere can play sounds right away
 Hud.start()
 Atmosphere.start()
 ClientReady:FireServer()
