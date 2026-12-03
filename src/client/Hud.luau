@@ -191,17 +191,30 @@ local function ensureButtons()
 			Parent = buttonRow,
 		}, { corner(6) })
 		button.Activated:Connect(function()
-			if not voteState.open then
-				return
-			end
-			myVote = objectId
-			refreshButtons()
-			Sounds.play("Vote", 0.5)
-			CastVote:FireServer(objectId)
+			Hud.castVote(objectId)
 		end)
 		buttons[objectId] = button
 	end
 	refreshButtons()
+end
+
+-- Shared by the vote buttons and clicking objects in the room.
+function Hud.castVote(objectId: string)
+	if not voteState.open or myVote == objectId then
+		return
+	end
+	myVote = objectId
+	refreshButtons()
+	Sounds.play("Vote", 0.5)
+	CastVote:FireServer(objectId)
+end
+
+function Hud.isVoteOpen(): boolean
+	return voteState.open == true and ReplicatedStorage:GetAttribute("Phase") == "Stage"
+end
+
+function Hud.getMyVote(): string?
+	return myVote
 end
 
 local function refreshVoteHeader()
@@ -209,7 +222,7 @@ local function refreshVoteHeader()
 		voteHeader.Text = "Votes locked"
 		return
 	end
-	local parts = { "Which object is wrong?" }
+	local parts = { "Click the object that's wrong" }
 	if voteState.voted > 0 then
 		table.insert(parts, string.format("%d/%d voted", voteState.voted, voteState.playerCount))
 	end
