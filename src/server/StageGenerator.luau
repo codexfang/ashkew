@@ -50,16 +50,26 @@ function StageGenerator.generate(players: { Player }, usedRealIds: { [string]: b
 	local order = shuffled(players, rng)
 	local holder = order[1]
 
+	-- Decoys never touch the real anomaly's object, and never share an object with each
+	-- other. Otherwise a decoy holder could vote "right" by accident, or two decoys
+	-- would agree and look like a confirmed sighting.
+	local takenObjects: { [string]: boolean } = { [Anomalies.byId[realId].objectId] = true }
+	local function usable(index: number): boolean
+		local anomaly = pool[index]
+		return anomaly ~= nil and not takenObjects[anomaly.objectId]
+	end
+
 	local decoys: { [Player]: string } = {}
 	local nextDecoy = 1
 	for i = 2, #order do
 		if rng:NextNumber() < Config.DecoyChance then
-			while pool[nextDecoy] and pool[nextDecoy].id == realId do
+			while pool[nextDecoy] and not usable(nextDecoy) do
 				nextDecoy += 1
 			end
 			local decoy = pool[nextDecoy]
 			if decoy then
 				decoys[order[i]] = decoy.id
+				takenObjects[decoy.objectId] = true
 				nextDecoy += 1
 			end
 		end
