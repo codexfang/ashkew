@@ -30,6 +30,7 @@ local rng = Random.new()
 local meter = 0
 local currentStage: StageGenerator.Stage? = nil
 local stageResult: boolean? = nil -- set by resolveStage(); nil while undecided
+local skipRequested = false -- Studio test shortcut: end the current countdown early
 
 local function setState(name: string, value: any)
 	ReplicatedStorage:SetAttribute(name, value)
@@ -63,10 +64,15 @@ end
 
 local function countdown(phase: string, seconds: number)
 	setState("Phase", phase)
+	skipRequested = false
 	for t = seconds, 1, -1 do
+		if skipRequested then
+			break
+		end
 		setState("TimeLeft", t)
 		task.wait(1)
 	end
+	skipRequested = false
 	setState("TimeLeft", 0)
 end
 
@@ -137,6 +143,15 @@ function RoundService.resolveStage(correct: boolean)
 	if currentStage and stageResult == nil then
 		stageResult = correct
 	end
+end
+
+-- Test shortcuts (only reachable through DebugService, which only runs in Studio).
+function RoundService.debugSkipCountdown()
+	skipRequested = true
+end
+
+function RoundService.debugAddMeter(amount: number)
+	setMeter(meter + amount)
 end
 
 function RoundService.getCurrentStage(): StageGenerator.Stage?

@@ -10,7 +10,8 @@
         "ClientReady": { "$className": "RemoteEvent" },
         "CastVote": { "$className": "RemoteEvent" },
         "VoteUpdate": { "$className": "RemoteEvent" },
-        "StageResult": { "$className": "RemoteEvent" }
+        "StageResult": { "$className": "RemoteEvent" },
+        "DebugCommand": { "$className": "RemoteEvent" }
       }
     },
     "ServerScriptService": {

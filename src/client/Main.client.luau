@@ -9,6 +9,7 @@ local Hud = require(script.Parent.Hud)
 local Atmosphere = require(script.Parent.Atmosphere)
 local Sounds = require(script.Parent.Sounds)
 local ObjectPicker = require(script.Parent.ObjectPicker)
+local DebugKeys = require(script.Parent.DebugKeys)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local PerceptionAssigned = Remotes:WaitForChild("PerceptionAssigned") :: RemoteEvent
@@ -54,5 +55,6 @@ Sounds.start() -- first, so the HUD and atmosphere can play sounds right away
 Hud.start()
 Atmosphere.start()
 ObjectPicker.start()
+DebugKeys.start()
 ClientReady:FireServer()
 print("[Ashkew] Client started for", Players.LocalPlayer.Name)
