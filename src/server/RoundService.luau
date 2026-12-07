@@ -120,7 +120,8 @@ local function runRound()
 	local cleared = 0
 
 	while cleared < Config.AnomaliesToEscape and meter < Config.MeterMax do
-		local stage = StageGenerator.generate(Players:GetPlayers(), usedRealIds, rng)
+		local roomId = ReplicatedStorage:GetAttribute("RoomId") or "Motel"
+		local stage = StageGenerator.generate(roomId, Players:GetPlayers(), usedRealIds, rng)
 		if not stage then
 			break -- everyone left
 		end

@@ -26,13 +26,14 @@ local function shuffled<T>(items: { T }, rng: Random): { T }
 end
 
 -- `usedRealIds` holds anomalies already used as the real one this round, so a round
--- never repeats its answer. Returns nil if there are no players.
-function StageGenerator.generate(players: { Player }, usedRealIds: { [string]: boolean }, rng: Random): Stage?
-	if #players == 0 then
+-- never repeats its answer. Returns nil if there are no players or the room has no anomalies.
+function StageGenerator.generate(roomId: string, players: { Player }, usedRealIds: { [string]: boolean }, rng: Random): Stage?
+	local roomAnomalies = Anomalies.forRoom(roomId)
+	if #players == 0 or #roomAnomalies == 0 then
 		return nil
 	end
 
-	local pool = shuffled(Anomalies.list, rng)
+	local pool = shuffled(roomAnomalies, rng)
 
 	local realId: string? = nil
 	for _, anomaly in pool do
