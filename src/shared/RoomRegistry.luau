@@ -7,6 +7,7 @@ local Rooms = script.Parent.Rooms
 
 local list: { RoomKit.RoomDef } = {
 	require(Rooms.Motel),
+	require(Rooms.Hospital),
 }
 
 local byId: { [string]: RoomKit.RoomDef } = {}
