@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Anomalies = require(ReplicatedStorage.Shared.Anomalies)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Party = require(script.Parent.Party)
 local RoundService = require(script.Parent.RoundService)
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -20,49 +21,40 @@ local VoteUpdate = Remotes:WaitForChild("VoteUpdate") :: RemoteEvent
 local VoteService = {}
 
 local votes: { [Player]: string } = {}
-local deadline: number? = nil -- server time when votes lock
 local open = false
+local deadline: number? = nil
+local stageToken = 0 -- cancels a countdown left over from an earlier stage
 
-local function isRoomObject(objectId: string): boolean
-	local room = workspace:FindFirstChild("Room")
-	local objects = room and room:FindFirstChild("Objects")
-	local model = objects and objects:FindFirstChild(objectId)
-	return model ~= nil and model:IsA("Model")
-end
-
-local function tally(): ({ [string]: number }, number)
-	local counts: { [string]: number } = {}
+local function tally(): ({ [string]: { string } }, number)
+	local names: { [string]: { string } } = {}
 	local voted = 0
 	for player, objectId in votes do
-		if player.Parent == Players then
-			counts[objectId] = (counts[objectId] or 0) + 1
-			voted += 1
-		end
+		names[objectId] = names[objectId] or {}
+		table.insert(names[objectId], player.DisplayName)
+		voted += 1
 	end
-	return counts, voted
+	return names, voted
 end
 
-local function broadcast()
-	local counts, voted = tally()
+local function publish()
+	local names, voted = tally()
 	VoteUpdate:FireAllClients({
 		open = open,
-		counts = counts,
+		votes = names,
 		voted = voted,
-		playerCount = #Players:GetPlayers(),
+		playerCount = #Party.active(),
 		deadline = deadline,
 	})
 end
 
--- Returns the single most-voted object, or nil on a tie / no votes.
-local function winner(): string?
-	local counts = tally()
-	local best: string? = nil
-	local bestCount = 0
-	local tied = false
-	for objectId, count in counts do
-		if count > bestCount then
-			best, bestCount, tied = objectId, count, false
-		elseif count == bestCount then
+-- The strict leader, or nil when nobody voted or the top spot is tied.
+local function leader(): string?
+	local names = tally()
+	local best: string?, bestCount, tied = nil, 0, false
+	for objectId, list in names do
+		if #list > bestCount then
+			best, bestCount, tied = objectId, #list, false
+		elseif #list == bestCount then
 			tied = true
 		end
 	end
@@ -74,49 +66,69 @@ local function lock()
 		return
 	end
 	open = false
-	local answer = winner()
+	deadline = nil
+	publish()
 	local stage = RoundService.getCurrentStage()
-	local correct = false
-	if answer and stage then
-		local real = Anomalies.byId[stage.realId]
-		correct = real ~= nil and real.objectId == answer
+	if stage then
+		local answer = leader()
+		RoundService.resolveStage(answer ~= nil and answer == Anomalies.byId[stage.realId].objectId)
 	end
-	broadcast()
-	RoundService.resolveStage(correct)
 end
 
 local function everyoneAgrees(): boolean
-	local counts, voted = tally()
-	if voted < #Players:GetPlayers() then
+	local active = Party.active()
+	local first = active[1] and votes[active[1]]
+	if not first then
 		return false
 	end
-	local distinct = 0
-	for _ in counts do
-		distinct += 1
+	for _, player in active do
+		if votes[player] ~= first then
+			return false
+		end
 	end
-	return distinct == 1
+	return true
+end
+
+local function validObject(objectId: string): boolean
+	local stage = RoundService.getCurrentStage()
+	if not stage then
+		return false
+	end
+	for _, anomaly in Anomalies.forRoom(stage.roomId) do
+		if anomaly.objectId == objectId then
+			return true
+		end
+	end
+	return false
 end
 
 local function onVote(player: Player, objectId: unknown)
-	if not open or typeof(objectId) ~= "string" or not isRoomObject(objectId) then
+	if not open or typeof(objectId) ~= "string" or not table.find(Party.active(), player) then
+		return
+	end
+	if not validObject(objectId) or votes[player] == objectId then
 		return
 	end
 	votes[player] = objectId
 
 	if not deadline then
 		deadline = workspace:GetServerTimeNow() + Config.VoteSeconds
-		local thisDeadline = deadline
+		local token = stageToken
 		task.delay(Config.VoteSeconds, function()
-			-- Only lock if this is still the same vote (the stage may have ended already).
-			if open and deadline == thisDeadline then
+			if stageToken == token then
 				lock()
 			end
 		end)
 	end
-
-	broadcast()
+	publish()
 	if everyoneAgrees() then
-		lock()
+		-- A beat to change your mind before it's final.
+		local token = stageToken
+		task.delay(1.2, function()
+			if stageToken == token and open and everyoneAgrees() then
+				lock()
+			end
+		end)
 	end
 end
 
@@ -124,23 +136,24 @@ function VoteService.start()
 	CastVote.OnServerEvent:Connect(onVote)
 
 	RoundService.StageStarted.Event:Connect(function()
+		stageToken += 1
 		table.clear(votes)
 		deadline = nil
 		open = true
-		broadcast()
+		publish()
 	end)
-
 	RoundService.StageEnded.Event:Connect(function()
+		stageToken += 1
 		open = false
 		deadline = nil
-		table.clear(votes)
-		broadcast()
+		publish()
 	end)
-
 	Players.PlayerRemoving:Connect(function(player)
-		votes[player] = nil
-		if open then
-			broadcast()
+		if votes[player] then
+			votes[player] = nil
+			if open then
+				publish()
+			end
 		end
 	end)
 end
