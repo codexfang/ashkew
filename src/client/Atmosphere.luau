@@ -15,7 +15,6 @@ local Sounds = require(script.Parent.Sounds)
 local Atmosphere = {}
 
 local BASE_FOV = 70
-local CEILING_BRIGHTNESS = 0.6
 local BREATHE_START = 0.6 -- meter fraction where the camera starts to sway
 local FOLD_SECONDS = 2.5
 
@@ -37,27 +36,44 @@ local function targetIntensity(): number
 	return math.clamp(meter / Config.MeterMax, 0, 1)
 end
 
-local function ceilingLight(): PointLight?
+-- Every light fixture named CeilingLight in the current room's shell.
+local function ceilingLights(): { PointLight }
+	local lights = {}
 	local room = workspace:FindFirstChild("Room")
 	local shell = room and room:FindFirstChild("Shell")
-	local fixture = shell and shell:FindFirstChild("CeilingLight")
-	return fixture and fixture:FindFirstChildOfClass("PointLight")
+	if shell then
+		for _, fixture in shell:GetChildren() do
+			local light = if fixture.Name == "CeilingLight" then fixture:FindFirstChildOfClass("PointLight") else nil
+			if light then
+				table.insert(lights, light)
+			end
+		end
+	end
+	return lights
 end
 
 -- One flicker = one or two short dips of the ceiling light.
 local function flicker()
-	local light = ceilingLight()
-	if not light or flickering then
+	local lights = ceilingLights()
+	if #lights == 0 or flickering then
 		return
+	end
+	local original: { [PointLight]: number } = {}
+	for _, light in lights do
+		original[light] = light.Brightness
 	end
 	flickering = true
 	Sounds.play("Flicker", 0.35 + 0.4 * shown, 0.9 + math.random() * 0.2)
 	task.spawn(function()
 		local dips = if math.random() < 0.4 then 2 else 1
 		for _ = 1, dips do
-			light.Brightness = 0.03
+			for _, light in lights do
+				light.Brightness = 0.03
+			end
 			task.wait(0.04 + math.random() * 0.12)
-			light.Brightness = CEILING_BRIGHTNESS
+			for light, brightness in original do
+				light.Brightness = brightness
+			end
 			task.wait(0.05 + math.random() * 0.1)
 		end
 		flickering = false
