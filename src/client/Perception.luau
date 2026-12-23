@@ -8,7 +8,7 @@ local Anomalies = require(ReplicatedStorage.Shared.Anomalies)
 
 local Perception = {}
 
-type PartState = { CFrame: CFrame, Color: Color3, Transparency: number, CanCollide: boolean }
+type PartState = { CFrame: CFrame, Size: Vector3, Color: Color3, Transparency: number, CanCollide: boolean }
 type LightState = { Color: Color3, Brightness: number }
 
 local partSnapshots: { [BasePart]: PartState } = {}
@@ -17,7 +17,7 @@ local lightSnapshots: { [Light]: LightState } = {}
 local function snapshot(model: Model)
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") and not partSnapshots[d] then
-			partSnapshots[d] = { CFrame = d.CFrame, Color = d.Color, Transparency = d.Transparency, CanCollide = d.CanCollide }
+			partSnapshots[d] = { CFrame = d.CFrame, Size = d.Size, Color = d.Color, Transparency = d.Transparency, CanCollide = d.CanCollide }
 		elseif d:IsA("Light") and not lightSnapshots[d] then
 			lightSnapshots[d] = { Color = d.Color, Brightness = d.Brightness }
 		end
@@ -38,6 +38,7 @@ end
 function Perception.reset()
 	for part, state in partSnapshots do
 		if part.Parent then
+			part.Size = state.Size
 			part.CFrame = state.CFrame
 			part.Color = state.Color
 			part.Transparency = state.Transparency
