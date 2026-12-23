@@ -195,6 +195,11 @@ local function ensureButtons()
 		end)
 		buttons[objectId] = button
 	end
+	local count = 0
+	for _ in buttons do
+		count += 1
+	end
+	votePanel.Size = UDim2.fromOffset(math.max(660, count * 90 + 20), 104)
 	refreshButtons()
 end
 
