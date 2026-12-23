@@ -1,245 +1,155 @@
 --!strict
--- Room: a dim roadside motel room at night.
+-- Room 6 of the Starlight Motel. Room 9 is this same room, built on the ceiling.
 
 local RoomKit = require(script.Parent.Parent.RoomKit)
+local Kit = require(script.Parent.Parent.AnomalyKit)
+local Props = require(script.Parent.Parent.Props)
+local Shell = require(script.Parent.Parent.Shell)
 
-local part = RoomKit.part
-local object = RoomKit.object
-local forEachPart = RoomKit.forEachPart
+local part, mesh, object = RoomKit.part, RoomKit.mesh, RoomKit.object
+local rgb = Color3.fromRGB
+local M = Enum.Material
+local V3 = Vector3.new
 
-local function build(shell: Folder, objects: Folder)
-	local wall = Color3.fromRGB(92, 104, 88) -- faded motel green
-	local wood = Color3.fromRGB(80, 60, 45)
+local SIZE = V3(30, 10.5, 24)
+local W, H, D = SIZE.X / 2, SIZE.Y, SIZE.Z / 2
 
-	part({ Name = "Floor", Size = Vector3.new(32, 1, 24), Position = Vector3.new(0, -0.5, 0),
-		Color = Color3.fromRGB(70, 55, 45), Material = Enum.Material.WoodPlanks }, shell)
-	part({ Name = "Ceiling", Size = Vector3.new(34, 1, 26), Position = Vector3.new(0, 12.5, 0),
-		Color = Color3.fromRGB(180, 175, 160) }, shell)
-	part({ Name = "WallNorth", Size = Vector3.new(34, 12, 1), Position = Vector3.new(0, 6, -12.5), Color = wall }, shell)
-	part({ Name = "WallSouth", Size = Vector3.new(34, 12, 1), Position = Vector3.new(0, 6, 12.5), Color = wall }, shell)
-	part({ Name = "WallWest", Size = Vector3.new(1, 12, 24), Position = Vector3.new(-16.5, 6, 0), Color = wall }, shell)
-	part({ Name = "WallEast", Size = Vector3.new(1, 12, 24), Position = Vector3.new(16.5, 6, 0), Color = wall }, shell)
-	part({ Name = "Rug", Size = Vector3.new(10, 0.1, 7), Position = Vector3.new(2, 0.05, 2),
-		Color = Color3.fromRGB(110, 30, 35), Material = Enum.Material.Fabric, CanCollide = false }, shell)
+local STYLE: Shell.Style = {
+	wall = { Color = rgb(116, 122, 92), Material = M.Plaster }, -- faded motel green
+	wainscot = { Color = rgb(92, 62, 42), Material = M.Wood },
+	trim = { Color = rgb(70, 46, 32), Material = M.Wood },
+	floor = { Color = rgb(104, 58, 46), Material = M.Carpet },
+	ceiling = { Color = rgb(170, 162, 140), Material = M.Plaster },
+	grime = 0.7,
+}
 
-	local fixture = part({ Name = "CeilingLight", Size = Vector3.new(2, 0.3, 2), Position = Vector3.new(0, 11.85, 0),
-		Color = Color3.fromRGB(255, 235, 190), Material = Enum.Material.Neon }, shell)
-	RoomKit.pointLight(fixture, { Range = 30, Brightness = 0.6, Color = Color3.fromRGB(255, 225, 170), Shadows = true })
+-- Everything except the walls, so Room 9 can hang the same furniture from its ceiling.
+local function furnish(shell: Instance, objects: Instance)
+	Props.dome(shell, 1, H, 0, { Brightness = 0.55, Range = 24 })
+	Props.rug(shell, CFrame.new(1, 0, 1), Vector2.new(11, 8), rgb(94, 30, 30), rgb(146, 112, 66))
+	mesh("Radiator", { CFrame = Props.west(W - 0.5, 0, 5), CanCollide = true }, shell)
+	mesh("Armchair", { CFrame = CFrame.new(-12.2, 0, 9.2) * CFrame.Angles(0, math.rad(-140), 0) }, shell)
 
 	object("Bed", objects, function(m)
-		part({ Name = "Base", Size = Vector3.new(7, 1.5, 10), Position = Vector3.new(-10, 0.75, -6.5),
-			Color = wood, Material = Enum.Material.Wood }, m)
-		part({ Name = "Mattress", Size = Vector3.new(7, 1, 10), Position = Vector3.new(-10, 2, -6.5),
-			Color = Color3.fromRGB(200, 195, 180), Material = Enum.Material.Fabric }, m)
-		part({ Name = "Pillow", Size = Vector3.new(5, 0.6, 2), Position = Vector3.new(-10, 2.8, -10.5),
-			Color = Color3.fromRGB(235, 232, 220), Material = Enum.Material.Fabric }, m)
-		part({ Name = "Headboard", Size = Vector3.new(7, 4, 0.6), Position = Vector3.new(-10, 2, -11.7),
-			Color = Color3.fromRGB(70, 50, 38), Material = Enum.Material.Wood }, m)
+		local cf = Props.south(-8, 0, -D + 3.95)
+		mesh("BedMattress", { Name = "Mattress", CFrame = cf }, m)
+		mesh("BedFrame", { Name = "Base", CFrame = cf }, m)
+		for _, x in { -1.25, 1.25 } do
+			mesh("Pillow", { Name = "Pillow", CFrame = cf * CFrame.new(x, 2.3, 2.6) * CFrame.Angles(math.rad(-14), x * 0.1, 0), CanCollide = false }, m)
+		end
+		-- The shape of someone under the blanket. Invisible unless an anomaly reveals it.
+		mesh("BodyUnderSheet", { Name = "Sleeper", CFrame = cf * CFrame.new(0.9, 2.12, -0.2), Color = rgb(168, 108, 84), Transparency = 1, CanCollide = false }, m)
 	end)
 
 	object("Nightstand", objects, function(m)
-		part({ Name = "Body", Size = Vector3.new(3, 2.5, 3), Position = Vector3.new(-4.5, 1.25, -10),
-			Color = wood, Material = Enum.Material.Wood }, m)
+		mesh("Nightstand", { Name = "Body", CFrame = Props.south(-3.9, 0, -D + 1.1) }, m)
 	end)
 
 	object("Lamp", objects, function(m)
-		local shade = part({ Name = "Shade", Size = Vector3.new(1.6, 1.2, 1.6), Position = Vector3.new(-4.5, 5, -10),
-			Color = Color3.fromRGB(240, 220, 170), Material = Enum.Material.Fabric }, m)
-		part({ Name = "Stem", Size = Vector3.new(0.3, 2, 0.3), Position = Vector3.new(-4.5, 3.5, -10),
-			Color = Color3.fromRGB(60, 60, 60), Material = Enum.Material.Metal }, m)
-		RoomKit.pointLight(shade, { Range = 14, Brightness = 1.5, Color = Color3.fromRGB(255, 200, 130) }, "Glow")
+		local cf = CFrame.new(-3.6, 2.2, -D + 1.1)
+		local shade = mesh("LampShade", { Name = "Shade", CFrame = cf * CFrame.new(0, 2.3, 0), CanCollide = false }, m)
+		mesh("LampBase", { Name = "Stem", CFrame = cf, CanCollide = false }, m)
+		local bulb = part({ Name = "Bulb", Shape = Enum.PartType.Ball, Size = Vector3.one * 0.5, CFrame = cf * CFrame.new(0, 2.25, 0), Color = rgb(255, 214, 150), Material = M.Neon, CanCollide = false, CastShadow = false }, m)
+		RoomKit.pointLight(bulb, { Range = 17, Brightness = 1.7, Color = rgb(255, 190, 120), Shadows = false }, "Glow")
+		shade.CastShadow = false
+	end)
+
+	object("Telephone", objects, function(m)
+		mesh("Telephone", { Name = "Phone", CFrame = Props.south(-4.6, 2.2, -D + 0.95) * CFrame.Angles(0, 0.3, 0), CanCollide = false }, m)
 	end)
 
 	object("Painting", objects, function(m)
-		part({ Name = "Frame", Size = Vector3.new(6, 4, 0.3), Position = Vector3.new(4, 7, -11.85),
-			Color = Color3.fromRGB(150, 115, 50), Material = Enum.Material.Wood }, m)
-		part({ Name = "Canvas", Size = Vector3.new(5.2, 3.2, 0.1), Position = Vector3.new(4, 7, -11.65),
-			Color = Color3.fromRGB(60, 90, 120) }, m)
+		Props.painting(m, Props.south(2.2, 6.4, -D + 0.2))
 	end)
 
 	object("Clock", objects, function(m)
-		part({ Name = "Face", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 3, 3),
-			Position = Vector3.new(15.85, 8, 0), Color = Color3.fromRGB(235, 230, 215) }, m)
-		part({ Name = "HourHand", Size = Vector3.new(0.1, 0.9, 0.15), Position = Vector3.new(15.65, 8.4, 0),
-			Color = Color3.fromRGB(20, 20, 20) }, m)
-		part({ Name = "MinuteHand", Size = Vector3.new(0.1, 0.15, 1.2), Position = Vector3.new(15.65, 8, 0.55),
-			Color = Color3.fromRGB(20, 20, 20) }, m)
+		Props.clock(m, Props.west(W - 0.2, 7.4, -1), 3.1)
 	end)
 
 	object("Door", objects, function(m)
-		part({ Name = "Panel", Size = Vector3.new(5, 9, 0.4), Position = Vector3.new(8, 4.5, 11.8),
-			Color = Color3.fromRGB(110, 80, 55), Material = Enum.Material.Wood }, m)
-		part({ Name = "Knob", Shape = Enum.PartType.Ball, Size = Vector3.new(0.5, 0.5, 0.5),
-			Position = Vector3.new(6, 4.5, 11.5), Color = Color3.fromRGB(200, 170, 80), Material = Enum.Material.Metal }, m)
-	end)
+		local cf = Props.east(-W, 0, 3.4)
+		mesh("DoorPanel", { Name = "Panel", CFrame = cf * CFrame.new(0, 3.95, -0.3) }, m)
+		mesh("DoorKnob", { Name = "Knob", CFrame = cf * CFrame.new(1.5, 3.7, -0.42) * CFrame.Angles(0, math.pi, 0), CanCollide = false }, m)
+	end, "Bathroom Door")
+	-- What the bathroom door hides: nothing at all.
+	local doorway = Props.east(-W, 0, 3.4)
+	part({ Name = "Void", Size = V3(4, 8, 0.06), CFrame = doorway * CFrame.new(0, 4, -0.04), Color = Color3.new(0, 0, 0), CanCollide = false }, shell)
+	for _, side in { -1, 1 } do
+		part({ Name = "Jamb", Size = V3(0.35, 8.15, 0.6), CFrame = doorway * CFrame.new(side * 2.12, 4.07, -0.25), Color = STYLE.trim.Color, Material = M.Wood }, shell)
+	end
+	part({ Name = "Header", Size = V3(4.8, 0.4, 0.64), CFrame = doorway * CFrame.new(0, 8.2, -0.27), Color = STYLE.trim.Color, Material = M.Wood }, shell)
 
 	object("Chair", objects, function(m)
-		part({ Name = "Seat", Size = Vector3.new(3, 0.4, 3), Position = Vector3.new(11, 2, -4),
-			Color = Color3.fromRGB(90, 70, 50), Material = Enum.Material.Wood }, m)
-		part({ Name = "Back", Size = Vector3.new(3, 3, 0.4), Position = Vector3.new(11, 3.7, -5.3),
-			Color = Color3.fromRGB(90, 70, 50), Material = Enum.Material.Wood }, m)
-		for i, offset in { Vector3.new(-1.2, 0, -1.2), Vector3.new(1.2, 0, -1.2), Vector3.new(-1.2, 0, 1.2), Vector3.new(1.2, 0, 1.2) } do
-			part({ Name = "Leg" .. i, Size = Vector3.new(0.3, 1.8, 0.3), Position = Vector3.new(11, 0.9, -4) + offset,
-				Color = Color3.fromRGB(70, 55, 40), Material = Enum.Material.Wood }, m)
-		end
+		mesh("Chair", { Name = "Seat", CFrame = CFrame.new(11.2, 0, -5.6) * CFrame.Angles(0, math.rad(115), 0) }, m)
+	end)
+
+	object("Television", objects, function(m)
+		local cf = Props.north(-2.5, 3.1, D - 1.2)
+		local screen = part({ Name = "Screen", Size = V3(1.7, 1.45, 0.06), CFrame = cf * CFrame.new(-0.32, 1.02, -0.56), Color = rgb(70, 92, 104), Material = M.Neon, CanCollide = false }, m)
+		RoomKit.surfaceLight(screen, { Range = 14, Brightness = 1.2, Color = rgb(150, 190, 215), Angle = 110, Face = Enum.NormalId.Front }, "Glow")
+		RoomKit.sign(screen, { Text = "NO SIGNAL", Font = Enum.Font.Code, Color = rgb(210, 225, 230), LightInfluence = 0 })
+		mesh("Television", { Name = "Set", CFrame = cf, CanCollide = false }, m)
+	end)
+	mesh("Dresser", { CFrame = Props.north(-2.5, 0, D - 1) }, shell)
+
+	object("Window", objects, function(m)
+		Props.window(m, Props.north(-9.2, 5.4, D - 0.04), rgb(120, 84, 50))
+	end)
+
+	object("Suitcase", objects, function(m)
+		mesh("Suitcase", { Name = "Case", CFrame = CFrame.new(-1.6, 0, -4.4) * CFrame.Angles(0, math.rad(24), 0) }, m)
 	end)
 end
 
+local function build(shell: Instance, objects: Instance)
+	Shell.room(shell, SIZE, 9, 9, STYLE)
+	furnish(shell, objects)
+end
+
 local anomalies: { RoomKit.Anomaly } = {
-	{
-		id = "CrookedPainting",
-		objectId = "Painting",
-		description = "The painting is crooked",
-		apply = function(model, intensity)
-			local degrees = 8 + 40 * intensity
-			model:PivotTo(model:GetPivot() * CFrame.Angles(0, 0, math.rad(degrees)))
-		end,
-	},
-	{
-		id = "PaintingDark",
-		objectId = "Painting",
-		description = "The painting has gone dark",
-		apply = function(model, intensity)
-			local canvas = model:FindFirstChild("Canvas") :: BasePart?
-			if canvas then
-				canvas.Color = canvas.Color:Lerp(Color3.new(0, 0, 0), 0.45 + 0.55 * intensity)
-			end
-		end,
-	},
-	{
-		id = "FadingDoor",
-		objectId = "Door",
-		description = "The door is fading away",
-		apply = function(model, intensity)
-			local fade = math.clamp(0.25 + 0.75 * intensity, 0, 1)
-			forEachPart(model, function(p)
-				p.Transparency = fade
-				p.CanCollide = fade < 0.9
-			end)
-		end,
-	},
-	{
-		id = "DoorAjar",
-		objectId = "Door",
-		description = "The door is open",
-		apply = function(model, intensity)
-			-- Swing inward around the hinge on the panel's right edge (panel is 5 wide).
-			local hinge = model:GetPivot() * CFrame.new(2.5, 0, 0)
-			local degrees = 20 + 70 * intensity
-			local swing = hinge * CFrame.Angles(0, -math.rad(degrees), 0) * hinge:Inverse()
-			model:PivotTo(swing * model:GetPivot())
-		end,
-	},
-	{
-		id = "RedLamp",
-		objectId = "Lamp",
-		description = "The lamp glows red",
-		apply = function(model, intensity)
-			local shade = model:FindFirstChild("Shade") :: BasePart?
-			if not shade then
-				return
-			end
-			shade.Color = shade.Color:Lerp(Color3.fromRGB(200, 15, 15), 0.4 + 0.6 * intensity)
-			local glow = shade:FindFirstChild("Glow") :: PointLight?
-			if glow then
-				glow.Color = glow.Color:Lerp(Color3.fromRGB(255, 20, 20), 0.4 + 0.6 * intensity)
-				glow.Brightness = 1.5 + 4.5 * intensity
-			end
-		end,
-	},
-	{
-		id = "LampDimming",
-		objectId = "Lamp",
-		description = "The lamp is dimming",
-		apply = function(model, intensity)
-			local shade = model:FindFirstChild("Shade") :: BasePart?
-			if not shade then
-				return
-			end
-			local dim = 0.4 + 0.6 * intensity
-			shade.Color = shade.Color:Lerp(Color3.fromRGB(70, 65, 55), dim)
-			local glow = shade:FindFirstChild("Glow") :: PointLight?
-			if glow then
-				glow.Brightness = glow.Brightness * (1 - dim)
-			end
-		end,
-	},
-	{
-		id = "ClockMoved",
-		objectId = "Clock",
-		description = "The clock is on the wrong wall",
-		apply = function(model, intensity)
-			-- Mirror it onto the west wall, still facing into the room, then let it slide down.
-			local y = 8 - 5.5 * intensity
-			model:PivotTo(CFrame.new(-15.85, y, 0) * CFrame.Angles(0, math.pi, 0))
-		end,
-	},
-	{
-		id = "ClockWrongTime",
-		objectId = "Clock",
-		description = "The clock shows the wrong time",
-		apply = function(model, intensity)
-			-- Spin both hands around the face's centre (the model's pivot).
-			local center = model:GetPivot()
-			local degrees = 60 + 240 * intensity
-			local spin = center * CFrame.Angles(math.rad(degrees), 0, 0) * center:Inverse()
-			for _, name in { "HourHand", "MinuteHand" } do
-				local hand = model:FindFirstChild(name) :: BasePart?
-				if hand then
-					hand.CFrame = spin * hand.CFrame
-				end
-			end
-		end,
-	},
-	{
-		id = "ChairTurned",
-		objectId = "Chair",
-		description = "The chair is turning toward the wall",
-		apply = function(model, intensity)
-			local degrees = 50 + 130 * intensity
-			model:PivotTo(model:GetPivot() * CFrame.Angles(0, math.rad(degrees), 0))
-		end,
-	},
-	{
-		id = "ChairFloating",
-		objectId = "Chair",
-		description = "The chair is floating",
-		apply = function(model, intensity)
-			model:PivotTo(model:GetPivot() + Vector3.new(0, 0.6 + 3.4 * intensity, 0))
-		end,
-	},
-	{
-		id = "BedSinking",
-		objectId = "Bed",
-		description = "The bed is sinking into the floor",
-		apply = function(model, intensity)
-			model:PivotTo(model:GetPivot() - Vector3.new(0, 0.5 + 2.5 * intensity, 0))
-		end,
-	},
-	{
-		id = "NightstandCreeping",
-		objectId = "Nightstand",
-		description = "The nightstand has moved away from the bed",
-		apply = function(model, intensity)
-			model:PivotTo(model:GetPivot() + Vector3.new(1 + 6 * intensity, 0, 1 + 4 * intensity))
-		end,
-	},
+	{ id = "CrookedPainting", objectId = "Painting", description = "The painting is crooked", apply = Kit.turn(V3(0, 0, 1), { 6, 48 }) },
+	{ id = "PaintingFigure", objectId = "Painting", description = "Someone is standing in the painting, and getting closer",
+		apply = Kit.all(Kit.reveal({ 0.75, 1 }, { "Figure", "FigureHead" }), Kit.scale({ 0.9, 3.4 }, V3(1.85, 5.35, -11.85), { "Figure", "FigureHead" })) },
+	{ id = "PaintingDark", objectId = "Painting", description = "The painting has gone dark",
+		apply = Kit.tint(Color3.new(0, 0, 0), { 0.45, 1 }, { "Canvas", "Moon", "Hills", "Field", "Window" }) },
+	{ id = "FadingDoor", objectId = "Door", description = "The bathroom door is fading away", apply = Kit.fade({ 0.25, 1 }) },
+	{ id = "DoorAjar", objectId = "Door", description = "The bathroom door is open", apply = Kit.turn(V3(0, 1, 0), { -14, -88 }, V3(-14.7, 0, 5.3)) },
+	{ id = "RedLamp", objectId = "Lamp", description = "The lamp glows red",
+		apply = Kit.all(Kit.tint(rgb(200, 15, 15), { 0.35, 1 }, { "Shade", "Bulb" }), Kit.light({ Color = rgb(255, 20, 20), Brightness = { 1, 3 } })) },
+	{ id = "LampDimming", objectId = "Lamp", description = "The lamp is dimming",
+		apply = Kit.all(Kit.tint(rgb(52, 48, 42), { 0.35, 1 }, { "Shade", "Bulb" }), Kit.light({ Brightness = { 0.6, 0 } })) },
+	{ id = "ClockMoved", objectId = "Clock", description = "The clock is sliding down the wall", apply = Kit.move(V3(0, -0.5, 0), V3(0, -5.6, 2)) },
+	{ id = "ClockWrongTime", objectId = "Clock", description = "The clock shows the wrong time",
+		apply = Kit.all(Kit.turn(V3(1, 0, 0), { 40, 300 }, V3(14.8, 7.4, -1), { "HourHand" }), Kit.turn(V3(1, 0, 0), { 80, 1000 }, V3(14.8, 7.4, -1), { "MinuteHand" })) },
+	{ id = "ChairTurned", objectId = "Chair", description = "The chair is turning toward the wall", apply = Kit.turn(V3(0, 1, 0), { 35, 180 }) },
+	{ id = "ChairFloating", objectId = "Chair", description = "The chair is floating", apply = Kit.move(V3(0, 0.4, 0), V3(0, 4.6, 0)) },
+	{ id = "BedSinking", objectId = "Bed", description = "The bed is sinking into the floor", apply = Kit.move(V3(0, -0.35, 0), V3(0, -2.6, 0)) },
+	{ id = "BedOccupied", objectId = "Bed", description = "Someone is asleep in the bed", apply = Kit.reveal({ 0.35, 1 }, { "Sleeper" }) },
+	{ id = "NightstandCreeping", objectId = "Nightstand", description = "The nightstand is creeping away from the bed", apply = Kit.move(V3(0.5, 0, 0.5), V3(3.4, 0, 3.6)) },
+	{ id = "TvWatching", objectId = "Television", description = "The television is talking to you",
+		apply = Kit.all(Kit.text({ "NO SIGNAL", "NO SIGNAL?", "I SEE YOU", "TURN AROUND" }, rgb(255, 40, 40)), Kit.light({ Color = rgb(255, 40, 40) })) },
+	{ id = "TvOff", objectId = "Television", description = "The television is dying",
+		apply = Kit.all(Kit.tint(rgb(8, 10, 10), { 0.4, 1 }, { "Screen" }), Kit.light({ Brightness = { 0.6, 0 } }), Kit.text({ "NO SIGNAL", "" })) },
+	{ id = "WindowWatcher", objectId = "Window", description = "Someone is standing outside the window", apply = Kit.reveal({ 0.3, 1 }, { "Watcher" }) },
+	{ id = "CurtainsClosing", objectId = "Window", description = "The curtains are closing",
+		apply = Kit.all(Kit.move(V3(0.5, 0, 0), V3(1.7, 0, 0), { "CurtainL" }), Kit.move(V3(-0.5, 0, 0), V3(-1.7, 0, 0), { "CurtainR" })) },
+	{ id = "SuitcaseGrowing", objectId = "Suitcase", description = "The suitcase is swelling", apply = Kit.scale({ 1.12, 1.9 }, V3(-1.6, 0, -4.4)) },
+	{ id = "PhoneBlack", objectId = "Telephone", description = "The telephone has turned black", apply = Kit.tint(rgb(16, 14, 16), { 0.4, 1 }) },
 }
 
 local Motel: RoomKit.RoomDef = {
 	id = "Motel",
-	displayName = "Room 6, Starlight Motel",
-	spawnPosition = Vector3.new(0, 0.05, 5),
-	mood = {
-		ClockTime = 0,
-		Brightness = 0.5,
-		Ambient = Color3.fromRGB(25, 25, 30),
-		OutdoorAmbient = Color3.fromRGB(10, 10, 15),
-		FogColor = Color3.fromRGB(10, 10, 12),
-		FogEnd = 200,
-	},
+	displayName = "ROOM 6",
+	subtitle = "Starlight Motel",
+	size = SIZE,
+	entryX = 9,
+	exitX = 9,
+	mood = { Ambient = rgb(20, 19, 18), FogColor = rgb(24, 20, 16), Density = 0.24, Tint = rgb(255, 240, 220) },
 	build = build,
+	furnish = furnish,
 	anomalies = anomalies,
+	note = { title = "Guest book, Room 6", at = V3(-1.2, 3.12, 10.6),
+		text = "Nov 3. Asked my wife if she moved the chair.\n\nShe said what chair.\n\nI said the one in the corner.\n\nShe said there has never been a chair in the corner, and could I please stop staring at it." },
 }
 
 return Motel
