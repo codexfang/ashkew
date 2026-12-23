@@ -17,11 +17,16 @@ type View = { Anomalies.ViewEntry }
 
 local views: { [Player]: View } = {}
 local ready: { [Player]: boolean } = {}
+local roomName = "" -- folder under workspace.Level that the current views refer to
 
 local function push(player: Player)
 	if ready[player] then
-		PerceptionAssigned:FireClient(player, views[player] or {})
+		PerceptionAssigned:FireClient(player, roomName, views[player] or {})
 	end
+end
+
+function PerceptionService.setRoom(name: string)
+	roomName = name
 end
 
 function PerceptionService.setView(player: Player, view: View)
@@ -44,7 +49,6 @@ end
 function PerceptionService.start()
 	-- Clients announce when their listener is connected, so nothing gets fired into the void.
 	ClientReady.OnServerEvent:Connect(function(player)
-		-- Late joiners see the normal room until the next stage rolls them in.
 		ready[player] = true
 		push(player)
 	end)
